@@ -69,7 +69,7 @@ create table if not exists public.games (
   exclude_from_penalties boolean default false,
   kegel_only boolean default false,
   participants jsonb default '[]'::jsonb,      -- Internationaler Pokal: Nationen
-  placement integer,
+  placement numeric,
   player_results jsonb default '[]'::jsonb,    -- Einzelergebnisse inkl. Einwechslungen
   total_volle numeric default 0,
   total_abraeumen numeric default 0,
@@ -120,7 +120,7 @@ create table if not exists public.penalty_settings (
   fehlwurf_amount numeric(10,2) default 3,
   bahn_unter_140_amount numeric(10,2) default 2,
   keine_100_neuner_amount numeric(10,2) default 3,
-  keine_100_neuner_threshold integer default 100,
+  keine_100_neuner_threshold numeric default 100,
   created_date timestamptz not null default now(),
   updated_date timestamptz not null default now()
 );
