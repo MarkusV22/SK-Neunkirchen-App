@@ -25,6 +25,10 @@ export async function deleteAutoPenalties(gameId) {
   for (const p of list) if (p.type !== 'manuell') await db.Penalty.delete(p.id)
 }
 
+// Spieler, der am Spieltag Mitglied der Mannschaft ist (Ein-/Austrittsdatum, kein Nicht-Spieler)
+export const isMemberOn = (p, date) => !p.is_non_player && p.active !== false
+  && (!date || ((!p.member_since || p.member_since <= date) && (!p.member_until || p.member_until >= date)))
+
 export async function buildPenalties(gameId, game, players) {
   const s = await settingsForSeason(game.season)
   const out = []
@@ -44,7 +48,7 @@ export async function buildPenalties(gameId, game, players) {
   // Bei ÖSKB-Importen fehlen die 9er noch, dann erst nach dem Ergänzen.
   if (!game.details_missing && (game.total_neuner || 0) < s.keine_100_neuner_threshold) {
     for (const p of players) {
-      if (p.is_non_player) continue
+      if (!isMemberOn(p, game.date)) continue
       out.push({ ...base, player_id: p.id, player_name: p.name, type: 'keine_100_neuner', amount: s.keine_100_neuner_amount, description: `Mannschaft unter ${s.keine_100_neuner_threshold} Neuner (${game.total_neuner})` })
     }
   }
