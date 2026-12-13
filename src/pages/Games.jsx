@@ -7,6 +7,7 @@ import { useAuth } from '../lib/auth'
 import { COMPETITIONS } from '../lib/constants'
 import { fmtLong } from '../lib/format'
 import { useSeasonLocks } from '../lib/seasonLocks'
+import OeskbImport from '../components/OeskbImport'
 import SeasonSelect from '../components/SeasonSelect'
 import { Badge, Button, Card, ConfirmButton, Empty, PageHeader, Select, Spinner, cn } from '../components/ui'
 
@@ -46,6 +47,8 @@ export default function Games() {
         {isAdmin && !locked && <Link to={`/NewGame?season=${season}`}><Button variant="primary"><Plus className="h-4 w-4" />Neues Spiel</Button></Link>}
       </PageHeader>
 
+      {isAdmin && !isLoading && <OeskbImport games={games} isSeasonLocked={isSeasonLocked} />}
+
       <div className="mb-6 flex flex-wrap gap-2">
         <SeasonSelect value={season} onChange={setSeason} includeAllTime />
         <Select className="w-52" value={competition} onChange={setCompetition} options={[{ value: 'all', label: 'Alle Wettbewerbe' }, ...Object.entries(COMPETITIONS).map(([value, c]) => ({ value, label: c.label }))]} />
@@ -70,6 +73,7 @@ export default function Games() {
                           {g.home_away === 'heim' && <Badge className="bg-emerald-50 text-emerald-700"><Home className="h-3 w-3" />Heim</Badge>}
                           {g.home_away === 'auswaerts' && <Badge className="bg-blue-50 text-blue-700"><Plane className="h-3 w-3" />Auswärts</Badge>}
                           {g.status === 'geplant' && <Badge className="bg-purple-50 text-purple-700"><Clock className="h-3 w-3" />Geplant</Badge>}
+                          {g.details_missing && <Badge className="bg-amber-50 text-amber-700">ÖSKB · 9er fehlen</Badge>}
                         </div>
                         <h3 className="mb-2 flex flex-wrap items-center gap-2 text-lg font-semibold text-slate-800">
                           {intl ? 'Internationaler Pokal' : `vs. ${g.opponent || 'Unbekannter Gegner'}`}

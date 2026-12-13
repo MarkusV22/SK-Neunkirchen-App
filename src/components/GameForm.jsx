@@ -169,7 +169,7 @@ export default function GameForm({ game, onSave, onCancel, isLoading, defaultSea
         : { ...form, opponent: '', opponent_total: 0, status: 'geplant', player_results, ...kegelTotals(), participants: withNationTotals(), placement: null })
       return
     }
-    if (isComplete) onSave({ ...form, status: 'gespielt', player_results, ...totals })
+    if (isComplete) onSave({ ...form, status: 'gespielt', player_results, ...totals, ...(game?.details_missing ? { details_missing: false } : {}) })
     else onSave({ ...form, status: 'geplant', player_results: [] })
   }
 
@@ -183,7 +183,7 @@ export default function GameForm({ game, onSave, onCancel, isLoading, defaultSea
       await onAutosave({ ...form, status, player_results, ...kegelTotals(), participants: withNationTotals(), placement: status === 'gespielt' ? placement : null, opponent: '', opponent_total: 0 })
     } else {
       const { result, opponent_satzpunkte, opponent_mannschaftspunkte, ...rest } = totals
-      await onAutosave({ ...form, status, player_results, ...rest })
+      await onAutosave({ ...form, status, player_results, ...rest, ...(game?.details_missing ? { details_missing: true } : {}) })
     }
   }
   const { schedule, status: autosaveStatus } = useAutosave(() => autosaveRef.current(), { enabled: !!onAutosave })

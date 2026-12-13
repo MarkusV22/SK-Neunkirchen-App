@@ -58,6 +58,14 @@ export default function GameDetail() {
 
   return (
     <div className="max-w-5xl space-y-6">
+      {g.details_missing && (
+        <Card className="border-amber-200 bg-amber-50/50">
+          <CardContent className="pt-5 text-sm text-amber-800">
+            Aus dem ÖSKB-Ergebnisdienst übernommen. Volle, Abräumen und 9er stehen dort nicht
+            {canEdit ? <> und müssen noch <Link className="underline" to={`/EditGame?id=${g.id}`}>ergänzt werden</Link>.</> : ' und werden noch ergänzt.'}
+          </CardContent>
+        </Card>
+      )}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
           <BackLink to="/Games" />
