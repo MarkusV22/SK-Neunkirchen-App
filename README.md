@@ -66,6 +66,21 @@ Am einfachsten über [Vercel](https://vercel.com) oder [Netlify](https://netlify
 - Damit Direktlinks wie `/Games` funktionieren: bei Netlify liegt `public/_redirects` bei, bei Vercel `vercel.json`.
 - Die neue Adresse in Supabase unter *Authentication → URL Configuration* als Site URL eintragen.
 
+## ÖSKB-Import
+
+Neue Spiele der 1. Herren (Superliga Herren, MS Cup Herren) werden aus dem
+öffentlichen [ÖSKB-Ergebnisdienst](https://www.oeskb.at/app/#/Ergebnisdienst/Verband/NationaleLigen?itemId=1_6)
+übernommen, sobald beide Vereine den Spielbericht bestätigt haben. Das passiert
+automatisch, wenn ein Admin die Seite "Spiele" öffnet (Knopf "Prüfen" für einen neuen Versuch).
+
+- Übernommen werden Datum, Gegner, Heim/Auswärts, Gegner-Holz und pro Spieler
+  Gesamt, Fehlwürfe, SP, MP und Bahnen unter 140 (Wechsel vor der Einspielzeit inklusive).
+- Volle, Abräumen und 9er stehen nicht im ÖSKB-Spielbericht. Solche Spiele sind mit
+  "9er fehlen" markiert; die 9er-Strafe wird erst nach dem Ergänzen im Formular berechnet.
+- Bereits eingetragene Spiele (gleiches Datum und Gegner) werden nur verknüpft, nicht überschrieben.
+- Einmalig nötig: `supabase/oeskb-import.sql` im SQL Editor ausführen.
+- Code: `src/lib/oeskb.js`, Ligen-Liste dort in `LEAGUES`.
+
 ## Projektstruktur
 
 ```

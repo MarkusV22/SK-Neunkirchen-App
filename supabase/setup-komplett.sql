@@ -86,6 +86,8 @@ create table if not exists public.games (
   opponent_satzpunkte numeric default 0,
   opponent_mannschaftspunkte numeric default 0,
   result text check (result in ('win', 'draw', 'loss')),
+  oeskb_id text unique,                       -- Spielbericht-ID im ÖSKB-Ergebnisdienst
+  details_missing boolean not null default false, -- ÖSKB-Import: Volle/Abräumen/9er fehlen noch
   created_date timestamptz not null default now(),
   updated_date timestamptz not null default now()
 );
