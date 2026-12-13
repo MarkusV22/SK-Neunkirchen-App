@@ -57,18 +57,21 @@ const passName = (s) => (s || '').split(' / ').pop().trim() // "131239 / SCHWARZ
 const isOurs = (side) => (side || '').startsWith(`${VEREINS_NR}_`)
 const confirmed = (s) => (s.vereine?.heim || '').endsWith('_confirmed') && (s.vereine?.gast || '').endsWith('_confirmed')
 
-// Alle bestätigten Spiele unserer Mannschaft in der Saison (Format "2026/2027")
+// Alle Spiele unserer Mannschaft in der Saison (Format "2026/2027"), gespielte und kommende
 export async function listOeskbGames(season) {
   const year = season.replace('/', '_')
   const out = []
   for (const league of LEAGUES) {
     const saison = await getDoc(`saisonen/${league.id}_${year}`)
+    // Unsere Mannschaft(en) in der Liga: teams[teamId] mit lvId + vereinsNr = 13117
+    const teamIds = Object.entries(saison?.teams || {})
+      .filter(([, t]) => `${t.lvId}${t.vereinsNr}` === VEREINS_NR).map(([tid]) => String(tid))
     for (const [id, s] of Object.entries(saison?.spiele || {})) {
-      const home = isOurs(s.vereine?.heim)
-      if (!home && !isOurs(s.vereine?.gast)) continue
-      if (!confirmed(s)) continue
+      const home = isOurs(s.vereine?.heim) || teamIds.includes(String(s.heim?.teamId))
+      if (!home && !isOurs(s.vereine?.gast) && !teamIds.includes(String(s.gast?.teamId))) continue
       out.push({
-        id, league, home, date: s.infos?.datum,
+        id, league, home, date: s.infos?.datum, time: s.infos?.uhrzeit || '',
+        confirmed: confirmed(s), bahn: s.infos?.bahn || '',
         opponent: (home ? s.gast : s.heim)?.teamName || '',
         ours: (home ? s.heim : s.gast)?.result?.kegel || 0,
         theirs: (home ? s.gast : s.heim)?.result?.kegel || 0,
@@ -141,19 +144,68 @@ export function mapGame(spiel, entry, players, opponents) {
   return { game, unmatched, substitutions, newOpponent: opponent ? null : { name: oppName, location: spiel.infos?.bahn || '' } }
 }
 
-// Neue ÖSKB-Spiele der Saison finden, die noch nicht in der App sind
-export async function findNewGames(season, games) {
-  const list = await listOeskbGames(season)
-  return list.filter((e) => !games.some((g) => g.oeskb_id === e.id))
-}
-
 // Bestehendes Spiel am selben Tag gegen denselben Gegner (manuell eingetragen)
 export const matchExisting = (entry, games) => games.find((g) => !g.oeskb_id && g.date === entry.date
   && (sameTeam(g.opponent, entry.opponent) || sameName(g.opponent, entry.opponent)))
 
-// Ein Spiel übernehmen. Gibt { action: 'created' | 'linked' | 'filled', gameId, unmatched } zurück.
-export async function importGame(entry, { games, players, opponents, applyPenalties }) {
+async function ensureOpponent(entry, opponents) {
+  const found = opponents.find((o) => sameTeam(o.name, entry.opponent))
+  if (found) return found
+  const o = await db.Opponent.create({ name: entry.opponent, location: entry.bahn || '' })
+  opponents.push(o)
+  return o
+}
+
+// Kommendes (noch nicht bestätigtes) Spiel als "geplant" eintragen oder Termin aktualisieren
+async function planGame(entry, { games, opponents }) {
+  const linked = games.find((g) => g.oeskb_id === entry.id)
+  const season = seasonForDate(entry.date)
+  if (linked) {
+    if (linked.status !== 'geplant' || linked.date === entry.date) return null
+    await db.Game.update(linked.id, { date: entry.date, season }) // Spiel wurde verlegt
+    return { action: 'moved', gameId: linked.id }
+  }
   const existing = matchExisting(entry, games)
+  if (existing) {
+    await db.Game.update(existing.id, { oeskb_id: entry.id })
+    return { action: 'linked', gameId: existing.id }
+  }
+  const o = await ensureOpponent(entry, opponents)
+  const saved = await db.Game.create({
+    date: entry.date, season, status: 'geplant', competition: entry.league.competition,
+    home_away: entry.home ? 'heim' : 'auswaerts', opponent: o.name,
+    location: entry.home ? HOME_LOCATION : o.location || entry.bahn || '',
+    opponent_total: 0, player_results: [], oeskb_id: entry.id,
+  })
+  return { action: 'planned', gameId: saved.id }
+}
+
+// Ganze Saison abgleichen: bestätigte Spiele übernehmen, kommende als "geplant" eintragen.
+// Gibt pro geändertem Spiel { entry, action, gameId, unmatched?, message? } zurück.
+export async function syncSeason(season, ctx) {
+  const list = await listOeskbGames(season)
+  const out = []
+  for (const entry of list) {
+    try {
+      const linked = ctx.games.find((g) => g.oeskb_id === entry.id)
+      let r = null
+      if (entry.confirmed) {
+        if (linked?.status === 'gespielt') continue
+        r = await importGame(entry, { ...ctx, target: linked })
+      } else {
+        r = await planGame(entry, ctx)
+      }
+      if (r) out.push({ entry, ...r })
+    } catch (e) {
+      out.push({ entry, action: 'error', message: e.message })
+    }
+  }
+  return out
+}
+
+// Ein Spiel übernehmen. Gibt { action: 'created' | 'linked' | 'filled', gameId, unmatched } zurück.
+export async function importGame(entry, { games, players, opponents, applyPenalties, target }) {
+  const existing = target || matchExisting(entry, games)
   // Bereits vollständig eingetragen: nur verknüpfen, nichts überschreiben
   if (existing && existing.status === 'gespielt' && (existing.player_results || []).length) {
     await db.Game.update(existing.id, { oeskb_id: entry.id })

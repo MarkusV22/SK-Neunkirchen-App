@@ -34,7 +34,7 @@ export default function Statistics() {
   const { data: players = [] } = useQuery({ queryKey: ['players'], queryFn: () => db.Player.list() })
   const { data: games = [] } = useQuery({ queryKey: ['games'], queryFn: () => db.Game.list('-date') })
 
-  const filtered = useMemo(() => games.filter((g) => (season === 'all' || g.season === season) && (location === 'all' || g.location === location) && (homeAway === 'all' || g.home_away === homeAway)), [games, season, location, homeAway])
+  const filtered = useMemo(() => games.filter((g) => g.status !== 'geplant' && (season === 'all' || g.season === season) && (location === 'all' || g.location === location) && (homeAway === 'all' || g.home_away === homeAway)), [games, season, location, homeAway])
   const locations = useMemo(() => [...new Set(games.map((g) => g.location).filter(Boolean))].sort(), [games])
   const stats = useMemo(() => playerStats(players, filtered), [players, filtered])
   const withGames = Object.values(stats).filter((s) => s.games > 0)

@@ -78,6 +78,8 @@ automatisch, wenn ein Admin die Seite "Spiele" öffnet (Knopf "Prüfen" für ein
 - Volle, Abräumen und 9er stehen nicht im ÖSKB-Spielbericht. Solche Spiele sind mit
   "9er fehlen" markiert; die 9er-Strafe wird erst nach dem Ergänzen im Formular berechnet.
 - Bereits eingetragene Spiele (gleiches Datum und Gegner) werden nur verknüpft, nicht überschrieben.
+- Kommende Spiele aus dem ÖSKB-Spielplan werden als "geplant" eingetragen; Terminverschiebungen
+  werden übernommen, und nach der Bestätigung füllt der Import das geplante Spiel aus.
 - Einmalig nötig: `supabase/oeskb-import.sql` im SQL Editor ausführen.
 - Code: `src/lib/oeskb.js`, Ligen-Liste dort in `LEAGUES`.
 

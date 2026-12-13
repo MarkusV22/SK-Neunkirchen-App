@@ -1,3 +1,4 @@
+import { currentSeason } from '../lib/season'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -16,7 +17,7 @@ export default function Games() {
   const [competition, setCompetition] = useState('all')
   const [homeAway, setHomeAway] = useState('all')
   const [status, setStatus] = useState('all')
-  const [season, setSeason] = useState('all')
+  const [season, setSeason] = useState(currentSeason())
   const { data: games = [], isLoading } = useQuery({ queryKey: ['games'], queryFn: () => db.Game.list('-date') })
   const { isSeasonLocked, lockMutation, unlockMutation } = useSeasonLocks()
   const locked = season !== 'all' && isSeasonLocked(season)

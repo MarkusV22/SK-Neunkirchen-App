@@ -1,3 +1,4 @@
+import { currentSeason } from '../lib/season'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -36,7 +37,7 @@ function StatsCard({ data, title }) {
 
 export default function GamesOverview() {
   const [params] = useSearchParams()
-  const [season, setSeason] = useState(params.get('season') || 'all')
+  const [season, setSeason] = useState(params.get('season') || currentSeason())
   const { data: games = [], isLoading } = useQuery({ queryKey: ['games'], queryFn: () => db.Game.list('-date') })
 
   const played = useMemo(() => games.filter((g) => g.status !== 'geplant' && (season === 'all' || g.season === season)), [games, season])

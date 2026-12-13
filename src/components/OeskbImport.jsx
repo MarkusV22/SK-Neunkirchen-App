@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, CheckCircle2, CloudDownload, Loader2, RefreshCw } from 'lucide-react'
 import { db } from '../lib/db'
 import { fmtLong } from '../lib/format'
-import { findNewGames, importGame } from '../lib/oeskb'
+import { syncSeason } from '../lib/oeskb'
 import { applyGamePenalties } from '../lib/penalties'
 import { currentSeason } from '../lib/season'
 import { Button, Card, CardContent } from './ui'
@@ -26,18 +26,8 @@ export default function OeskbImport({ games, isSeasonLocked }) {
     setState('running'); setError(null)
     try {
       const fresh = await db.Game.list('-date') // aktueller Stand, damit nichts doppelt angelegt wird
-      const entries = await findNewGames(season, fresh)
-      if (!entries.length) { setState('done'); setLog([]); return }
       const [players, opponents] = await Promise.all([db.Player.list(), db.Opponent.list()])
-      const out = []
-      for (const entry of entries) {
-        try {
-          const r = await importGame(entry, { games: fresh, players, opponents, applyPenalties: applyGamePenalties })
-          out.push({ entry, ...r })
-        } catch (e) {
-          out.push({ entry, action: 'error', message: e.message })
-        }
-      }
+      const out = await syncSeason(season, { games: fresh, players, opponents, applyPenalties: applyGamePenalties })
       setLog(out)
       setState('done')
       ;['games', 'penalties', 'players', 'opponents'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }))
@@ -66,6 +56,8 @@ export default function OeskbImport({ games, isSeasonLocked }) {
   const imported = log.filter((l) => l.action === 'created' || l.action === 'filled')
   const linked = log.filter((l) => l.action === 'linked')
   const failed = log.filter((l) => l.action === 'error')
+  const planned = log.filter((l) => l.action === 'planned')
+  const moved = log.filter((l) => l.action === 'moved')
   const unmatched = [...new Set(log.flatMap((l) => l.unmatched || []))]
   if (state === 'done' && !log.length && !pending.length) return null
 
@@ -91,6 +83,15 @@ export default function OeskbImport({ games, isSeasonLocked }) {
           </div>
         )}
         {linked.length > 0 && <p className="text-slate-600">{linked.length} bereits eingetragene {linked.length === 1 ? 'Spiel' : 'Spiele'} mit dem ÖSKB verknüpft.</p>}
+        {planned.length > 0 && (
+          <div>
+            <p className="text-slate-700">{planned.length} {planned.length === 1 ? 'kommendes Spiel' : 'kommende Spiele'} aus dem ÖSKB-Spielplan eingetragen:</p>
+            <ul className="list-disc pl-6 text-slate-600">
+              {planned.map((l) => <li key={l.entry.id}>{fmtLong(l.entry.date)}{l.entry.time ? `, ${l.entry.time}` : ''} {l.entry.home ? 'gegen' : 'bei'} {l.entry.opponent}</li>)}
+            </ul>
+          </div>
+        )}
+        {moved.map((l) => <p key={l.entry.id} className="text-slate-700">Termin geändert: {l.entry.opponent} jetzt am {fmtLong(l.entry.date)}</p>)}
         {unmatched.length > 0 && <p className="text-amber-700">Nicht zugeordnete Spieler (als Gast eingetragen): {unmatched.join(', ')}</p>}
         {failed.map((l) => <p key={l.entry.id} className="text-red-600">{fmtLong(l.entry.date)} vs. {l.entry.opponent}: {l.message}</p>)}
         {pending.length > 0 && (
