@@ -200,6 +200,13 @@ begin
   end loop;
 end $$;
 
+-- Neue Supabase-Projekte geben Tabellen nicht mehr automatisch für die
+-- Data API frei. Die RLS-Policies oben regeln trotzdem, wer was darf.
+grant usage on schema public to anon, authenticated;
+grant select on public.players, public.opponents, public.games, public.season_locks, public.penalty_settings to anon;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant execute on function public.is_admin() to anon, authenticated;
+
 -- ---------------------------------------------------------------
 -- Dateispeicher für Spielerfotos und Logo
 -- ---------------------------------------------------------------
