@@ -117,6 +117,18 @@ function PlayerForm({ player, onSave, onCancel }) {
   )
 }
 
+// Solange supabase/ergaenzungsspieler.sql nicht ausgeführt ist, fehlt die Spalte is_substitute.
+// Dann ohne sie speichern, damit die übrigen Änderungen nicht verloren gehen.
+async function withSubstituteFallback(data, save) {
+  try { return await save(data) } catch (err) {
+    if (!String(err?.message).includes('is_substitute')) throw err
+    const { is_substitute, ...rest } = data
+    const res = await save(rest)
+    if (is_substitute) alert('Gespeichert, aber ohne „Ergänzungsspieler“: In Supabase fehlt noch die Spalte. Bitte supabase/ergaenzungsspieler.sql im SQL Editor ausführen.')
+    return res
+  }
+}
+
 export default function Players() {
   const { isAdmin } = useAuth()
   const qc = useQueryClient()
@@ -126,8 +138,9 @@ export default function Players() {
   const [tab, setTab] = useState('active')
   const { data: players = [], isLoading } = useQuery({ queryKey: ['players'], queryFn: () => db.Player.list() })
   const refresh = () => qc.invalidateQueries({ queryKey: ['players'] })
-  const create = useMutation({ mutationFn: (d) => db.Player.create(d), onSuccess: () => { refresh(); setOpen(false) } })
-  const update = useMutation({ mutationFn: ({ id, data }) => db.Player.update(id, data), onSuccess: () => { refresh(); setOpen(false); setEditing(null) } })
+  const onError = (err) => alert(`Speichern fehlgeschlagen: ${err.message}`)
+  const create = useMutation({ mutationFn: (d) => withSubstituteFallback(d, (x) => db.Player.create(x)), onSuccess: () => { refresh(); setOpen(false) }, onError })
+  const update = useMutation({ mutationFn: ({ id, data }) => withSubstituteFallback(data, (x) => db.Player.update(id, x)), onSuccess: () => { refresh(); setOpen(false); setEditing(null) }, onError })
   const remove = useMutation({ mutationFn: (id) => db.Player.delete(id), onSuccess: refresh })
 
   const active = players.filter((p) => memberState(p) !== 'former').length
