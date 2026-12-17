@@ -44,11 +44,11 @@ export async function buildPenalties(gameId, game, players) {
       push(r.substitution_player_id, r.substitution_player_name, r.substitution_result, ' (eingewechselt)')
     }
   }
-  // Mannschaft unter der Neuner-Schwelle: jeder aktive Spieler zahlt.
+  // Mannschaft unter der Neuner-Schwelle: jeder aktive Spieler zahlt (Ergänzungsspieler nicht).
   // Bei ÖSKB-Importen fehlen die 9er noch, dann erst nach dem Ergänzen.
   if (!game.details_missing && (game.total_neuner || 0) < s.keine_100_neuner_threshold) {
     for (const p of players) {
-      if (!isMemberOn(p, game.date)) continue
+      if (p.is_substitute || !isMemberOn(p, game.date)) continue
       out.push({ ...base, player_id: p.id, player_name: p.name, type: 'keine_100_neuner', amount: s.keine_100_neuner_amount, description: `Mannschaft unter ${s.keine_100_neuner_threshold} Neuner (${game.total_neuner})` })
     }
   }
