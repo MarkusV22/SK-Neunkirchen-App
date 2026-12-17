@@ -46,6 +46,7 @@ create table if not exists public.players (
   member_until date,
   active boolean default true,
   is_non_player boolean default false,
+  is_substitute boolean not null default false,
   balance numeric(10,2) default 0,
   created_date timestamptz not null default now(),
   updated_date timestamptz not null default now()

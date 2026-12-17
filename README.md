@@ -83,6 +83,12 @@ automatisch, wenn ein Admin die Seite "Spiele" öffnet (Knopf "Prüfen" für ein
 - Einmalig nötig: `supabase/oeskb-import.sql` im SQL Editor ausführen.
 - Code: `src/lib/oeskb.js`, Ligen-Liste dort in `LEAGUES`.
 
+## Ergänzungsspieler
+
+Spieler können in der Spielerbearbeitung als **Ergänzungsspieler** markiert werden. Sie spielen
+mit und zahlen persönliche Strafen (Fehlwürfe, Bahnen unter 140), aber nicht die Mannschaftsstrafe
+für zu wenige Neuner. Einmalig nötig: `supabase/ergaenzungsspieler.sql` im SQL Editor ausführen.
+
 ## Projektstruktur
 
 ```

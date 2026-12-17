@@ -35,6 +35,7 @@ function PlayerCard({ player: p, onEdit, onDelete }) {
           <div className="flex flex-wrap items-center gap-1.5">
             <h3 className="font-semibold">{p.name}</h3>
             {p.is_non_player && <Badge className="bg-slate-200">Kein Spieler</Badge>}
+            {p.is_substitute && !p.is_non_player && <Badge className="bg-violet-50 text-violet-700">Ergänzungsspieler</Badge>}
             {st === 'former' && <Badge className="bg-slate-200 text-slate-600">Ehemaliger</Badge>}
             {st === 'pending' && <Badge className="bg-blue-50 text-blue-700">Beitritt ab {dateDE(p.member_since)}</Badge>}
             {st === 'active' && p.member_until && <Badge className="bg-amber-50 text-amber-700">Austritt {dateDE(p.member_until)}</Badge>}
@@ -60,13 +61,13 @@ function PlayerCard({ player: p, onEdit, onDelete }) {
   )
 }
 
-const EMPTY = { name: '', birthdate: '', nationality: '', photo_url: '', member_since: '', member_until: '', is_non_player: false }
+const EMPTY = { name: '', birthdate: '', nationality: '', photo_url: '', member_since: '', member_until: '', is_non_player: false, is_substitute: false }
 
 function PlayerForm({ player, onSave, onCancel }) {
   const [f, setF] = useState(EMPTY)
   const [uploading, setUploading] = useState(false)
   useEffect(() => {
-    setF(player ? Object.fromEntries(Object.keys(EMPTY).map((k) => [k, k === 'is_non_player' ? !!player[k] : player[k] || ''])) : EMPTY)
+    setF(player ? Object.fromEntries(Object.keys(EMPTY).map((k) => [k, k === 'is_non_player' || k === 'is_substitute' ? !!player[k] : player[k] || ''])) : EMPTY)
   }, [player])
 
   const upload = async (e) => {
@@ -101,8 +102,12 @@ function PlayerForm({ player, onSave, onCancel }) {
       </div>
       <p className="text-xs text-slate-500">Zukünftige Daten werden automatisch berücksichtigt: Spieler gelten erst ab dem Eintrittsdatum als aktiv und ab dem Austrittsdatum als ehemalig.</p>
       <label className="flex items-start gap-2 rounded-lg bg-slate-50 p-3">
-        <Checkbox checked={f.is_non_player} onChange={(v) => setF({ ...f, is_non_player: v })} className="mt-0.5" />
+        <Checkbox checked={f.is_non_player} onChange={(v) => setF({ ...f, is_non_player: v, is_substitute: v ? false : f.is_substitute })} className="mt-0.5" />
         <span><span className="text-sm font-medium">Kein Spieler</span><br /><span className="text-xs text-slate-500">Nimmt nicht an Spielen teil und erhält keine automatischen Strafen. Manuelle Strafen sind weiterhin möglich.</span></span>
+      </label>
+      <label className="flex items-start gap-2 rounded-lg bg-slate-50 p-3">
+        <Checkbox checked={f.is_substitute} onChange={(v) => setF({ ...f, is_substitute: v, is_non_player: v ? false : f.is_non_player })} className="mt-0.5" />
+        <span><span className="text-sm font-medium">Ergänzungsspieler</span><br /><span className="text-xs text-slate-500">Spielt mit und zahlt nur persönliche Strafen (z. B. Fehlwürfe, Bahnen unter 140), aber keine Mannschaftsstrafen wie „Mannschaft unter der Neuner-Schwelle“.</span></span>
       </label>
       <div className="flex justify-end gap-2">
         <Button variant="outline" onClick={onCancel}><X className="h-4 w-4" />Abbrechen</Button>
