@@ -89,9 +89,18 @@ Spieler können in der Spielerbearbeitung als **Ergänzungsspieler** markiert we
 mit und zahlen persönliche Strafen (Fehlwürfe, Bahnen unter 140), aber nicht die Mannschaftsstrafe
 für zu wenige Neuner. Einmalig nötig: `supabase/ergaenzungsspieler.sql` im SQL Editor ausführen.
 
+## Supabase wach halten
+
+Supabase pausiert kostenlose Projekte, wenn die Datenbank etwa eine Woche kaum genutzt wird. Vercel ruft
+deshalb dreimal am Tag `/api/keepalive` auf (`api/keepalive.js`, Zeiten in UTC unter `crons` in `vercel.json`).
+Jeder Aufruf liest je eine ID aus fünf Tabellen und ändert nichts. Eine Garantie ist das nicht, die
+gibt es nur mit einem bezahlten Supabase-Tarif. Test: `/api/keepalive` im Browser öffnen, es muss `"ok":true` erscheinen.
+Ein bereits pausiertes Projekt muss im Supabase-Dashboard fortgesetzt werden.
+
 ## Projektstruktur
 
 ```
+api/keepalive.js   regelmäßiger Datenbankzugriff (Vercel Cron)
 src/
   lib/         Datenzugriff (db.js), Login, Saison-, Spiel- und Strafenlogik
   components/  UI-Bausteine, Spielformular, Nationen-Tabelle, Kasse
